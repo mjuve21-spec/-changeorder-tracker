@@ -3,7 +3,6 @@
 // ==========================================
 const SUPABASE_URL = 'https://abnrqfvdufheqwxsgopi.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_XiP5kq8HRyrH4FQzMkL-7Q_AEEO5Y9c';
-// Fix for the null/ link issue:
 const SITE_URL = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : window.location.href.replace(/[^/]*$/, '').replace(/\/$/, '');
 const { createClient } = supabase;
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -41,7 +40,6 @@ function setAuthMode(signUp) {
   if (sw) sw.innerText = isSignUpMode ? 'Already have an account?' : 'New contractor? Create an account';
   if (err) err.classList.add('hidden');
 }
-
 function toggleAuthMode() { setAuthMode(!isSignUpMode); }
 
 async function handleAuth() {
@@ -297,7 +295,9 @@ function renderDetail(id) {
   if (o.status !== 'Approved' && o.status !== 'Paid' && o.status !== 'Rejected') { html.push('<button class="btn-approve" data-id="' + esc(o.id) + '" onclick="updateStatus(this.dataset.id, \'Approved\')">✓ Mark Approved</button>'); }
   else { html.push('<button class="btn-approve" style="filter:grayscale(0.3);opacity:0.8;" disabled>' + esc(o.status) + '</button>'); }
   if (o.status !== 'Paid' && o.status !== 'Rejected') { html.push('<button class="btn-approve" style="background:#1e8449;margin-top:6px" data-id="' + esc(o.id) + '" onclick="updateStatus(this.dataset.id, \'Paid\')">💵 Mark Paid</button>'); }
-  html.push('<div style="display:flex; gap:8px; margin-top:8px;"><button class="btn btn-ghost" style="flex:1" data-id="' + esc(o.id) + '" onclick="generateDisputePacket(this.dataset.id)">📄 Change Order Summary</button><button class="btn btn-ghost" data-id="' + esc(o.id) + '" onclick="openEditModal(this.dataset.id)">Edit</button><button class="btn btn-danger" data-id="' + esc(o.id) + '" onclick="deleteOrder(this.dataset.id)">Delete</button></div>');
+  
+  // Delete button is now RED inline
+  html.push('<div style="display:flex; gap:8px; margin-top:8px;"><button class="btn btn-ghost" style="flex:1" data-id="' + esc(o.id) + '" onclick="generateDisputePacket(this.dataset.id)">📄 Change Order Summary</button><button class="btn btn-ghost" data-id="' + esc(o.id) + '" onclick="openEditModal(this.dataset.id)">Edit</button><button style="background:#b3261e; color:white; border:none; border-radius:8px; padding:10px; cursor:pointer;" data-id="' + esc(o.id) + '" onclick="deleteOrder(this.dataset.id)">Delete</button></div>');
   detail.innerHTML = html.join('');
 }
 
@@ -342,69 +342,24 @@ function openEditModal(id) {
   const modal = document.getElementById('modal'); if (modal) modal.classList.remove('hidden');
 }
 function closeModal() { const modal = document.getElementById('modal'); if (modal) modal.classList.add('hidden'); }
+
 async function saveOrder() {
-  if (savingOrder) return;
-  if (!currentUser) { alert('Please sign in again.'); return; }
-  const idEl = document.getElementById('f-id');
-  const projectEl = document.getElementById('f-project');
-  const descEl = document.getElementById('f-desc');
-  const amountEl = document.getElementById('f-amount');
-  const statusEl = document.getElementById('f-status');
-  const dateEl = document.getElementById('f-date');
-  const cnEl = document.getElementById('f-client-name');
-  const ceEl = document.getElementById('f-client-email');
-
-  const id = idEl ? idEl.value : '';
-  const project = projectEl ? projectEl.value.trim() : '';
-  const description = descEl ? descEl.value.trim() : '';
-  const amount = amountEl ? Number(amountEl.value) : NaN;
-  const status = statusEl ? statusEl.value : 'Active';
-  const dateVal = dateEl ? dateEl.value : '';
-  const due_date = dateInputToIso(dateVal);
-  const client_name = cnEl ? (cnEl.value.trim() || null) : null;
-  const client_email = ceEl ? (ceEl.value.trim() || null) : null;
-
+  if (savingOrder) return; if (!currentUser) { alert('Please sign in again.'); return; }
+  const idEl = document.getElementById('f-id'); const projectEl = document.getElementById('f-project'); const descEl = document.getElementById('f-desc'); const amountEl = document.getElementById('f-amount'); const statusEl = document.getElementById('f-status'); const dateEl = document.getElementById('f-date'); const cnEl = document.getElementById('f-client-name'); const ceEl = document.getElementById('f-client-email');
+  const id = idEl ? idEl.value : ''; const project = projectEl ? projectEl.value.trim() : ''; const description = descEl ? descEl.value.trim() : ''; const amount = amountEl ? Number(amountEl.value) : NaN; const status = statusEl ? statusEl.value : 'Active'; const dateVal = dateEl ? dateEl.value : ''; const due_date = dateInputToIso(dateVal); const client_name = cnEl ? (cnEl.value.trim() || null) : null; const client_email = ceEl ? (ceEl.value.trim() || null) : null;
   if (!project || !description || !amount || amount <= 0) return alert('Fill in project, description, and a valid amount.');
   if (client_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(client_email)) return alert('Client email is not valid.');
-  if (!id && !isVerifiedPro() && orders.length >= 3) {
-    if (profileLoadError) return alert('Could not verify your subscription. Free plan limit is 3 change orders. Reload to retry, or upgrade to Pro.');
-    return alert('Free plan limit reached (3 orders). Upgrade to Pro.');
-  }
+  if (!id && !isVerifiedPro() && orders.length >= 3) { if (profileLoadError) return alert('Could not verify your subscription. Free plan limit is 3 change orders. Reload to retry, or upgrade to Pro.'); return alert('Free plan limit reached (3 orders). Upgrade to Pro.'); }
+  
+  const payload = { project, description, amount, status, due_date, user_id: currentUser.id, client_name, client_email };
+  
+  // THE FIX: Generate token for new orders
+  if (!id) { payload.approval_token = crypto.randomUUID(); }
 
-  const payload = {
-    project,
-    description,
-    amount,
-    status,
-    due_date,
-    user_id: currentUser.id,
-    client_name,
-    client_email,
-  };
-
-  // THE FIX: Generate a secret token for NEW orders so the approval link works
-  if (!id) {
-    payload.approval_token = crypto.randomUUID();
-  }
-
-  savingOrder = true;
-  const saveBtn = document.getElementById('modal-save-btn');
-  if (saveBtn) saveBtn.disabled = true;
-
-  try {
-    const res = id
-      ? await db.from('change_orders').update(payload).eq('id', id)
-      : await db.from('change_orders').insert([payload]);
-    if (res.error) { alert('Could not save change order: ' + res.error.message); return; }
-    closeModal();
-    await refreshOrders();
-  } catch (err) {
-    alert('Could not save change order: ' + (err && err.message ? err.message : 'unexpected error'));
-  } finally {
-    savingOrder = false;
-    if (saveBtn) saveBtn.disabled = false;
-  }
+  savingOrder = true; const saveBtn = document.getElementById('modal-save-btn'); if (saveBtn) saveBtn.disabled = true;
+  try { const res = id ? await db.from('change_orders').update(payload).eq('id', id) : await db.from('change_orders').insert([payload]); if (res.error) { alert('Could not save change order: ' + res.error.message); return; } closeModal(); await refreshOrders(); } catch (err) { alert('Could not save change order: ' + (err && err.message ? err.message : 'unexpected error')); } finally { savingOrder = false; if (saveBtn) saveBtn.disabled = false; }
 }
+
 // ==========================================
 // 8. CHANGE ORDER SUMMARY
 // ==========================================
