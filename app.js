@@ -351,7 +351,8 @@ async function saveOrder() {
   if (client_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(client_email)) return alert('Client email is not valid.');
   if (!id && !isVerifiedPro() && orders.length >= 3) { if (profileLoadError) return alert('Could not verify your subscription. Free plan limit is 3 change orders. Reload to retry, or upgrade to Pro.'); return alert('Free plan limit reached (3 orders). Upgrade to Pro.'); }
   
-  const payload = { project, description, amount, status, due_date, user_id: currentUser.id, client_name, client_email };
+  const payload = { project, description, amount, status, due_date, user_id: currentUser.id, client_name, client_email };   // Generate approval token for new orders
+   if (!id) { payload.approval_token = crypto.randomUUID(); }
   
   // THE FIX: Generate token for new orders
   if (!id) { payload.approval_token = crypto.randomUUID(); }
