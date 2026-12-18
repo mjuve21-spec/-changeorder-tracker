@@ -163,6 +163,28 @@ input:focus, select:focus, textarea:focus {
   color: #dbe5f0;
 }
 
+/* ===== Hero banner ===== */
+.hero {
+  position: relative;
+  height: 220px;
+  border-radius: 14px;
+  margin-bottom: 18px;
+  overflow: hidden;
+  background: url('hero.png') center/cover no-repeat;
+}
+.hero::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(15,37,64,.75) 0%, rgba(15,37,64,.35) 60%, transparent 100%);
+}
+.hero-text {
+  position: relative; z-index: 1;
+  padding: 36px 28px;
+  color: #fff;
+}
+.hero-text h2 { font-size: 26px; font-weight: 800; letter-spacing: -.5px; margin: 0 0 6px 0; }
+.hero-text p { font-size: 14px; opacity: .85; margin: 0; }
+
 /* ===== Stats ===== */
 .stats {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px;
@@ -366,6 +388,13 @@ input:focus, select:focus, textarea:focus {
       <button class="btn ghost" type="button" onclick="logout()">Sign out</button>
     </div>
   </header>
+
+  <div class="hero">
+    <div class="hero-text">
+      <h2>Change Order Management</h2>
+      <p>Track. Document. Resolve.</p>
+    </div>
+  </div>
 
   <section class="stats">
     <div class="stat">
