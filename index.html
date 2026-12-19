@@ -44,6 +44,10 @@ button { font-family: inherit; }
 .hidden { display: none !important; }
 .muted { color: var(--muted); font-size: 13px; }
 
+/* Force hide the upgrade button and plan text */
+#upgrade-btn { display: none !important; }
+#plan-name { display: none !important; }
+
 /* ===== Auth screen ===== */
 .auth-wrap {
   min-height: 100vh;
@@ -56,12 +60,10 @@ button { font-family: inherit; }
     var(--bg);
 }
 .auth-card {
-  
   width: min(440px, 100%);
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 18px;
-  
   padding: 32px;
   box-shadow: var(--shadow);
 }
@@ -384,9 +386,9 @@ input:focus, select:focus, textarea:focus {
       <span class="brand-name">ChangeOrder Tracker</span>
     </div>
     <div class="topbar-right">
-      <span id="plan-name" class="muted hidden"></span>
+      <span id="plan-name" class="muted"></span>
       <span id="user-email" class="muted"></span>
-      <button id="upgrade-btn" class="btn primary hidden" type="button" onclick="startCheckout()">Upgrade to Pro</button>
+      <button id="upgrade-btn" class="btn primary" type="button" onclick="startCheckout()">Upgrade to Pro</button>
       <button class="btn ghost" type="button" onclick="logout()">Sign out</button>
     </div>
   </header>
